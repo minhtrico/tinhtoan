@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🧮 Bé Tập Tính</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FFF8E7;
+  --card: #FFFFFF;
+  --primary: #FF6B6B;
+  --secondary: #4ECDC4;
+  --accent: #FFE66D;
+  --correct: #51CF66;
+  --wrong: #FF6B6B;
+  --text: #2D3436;
+  --text-light: #636E72;
+  --shadow: 0 8px 32px rgba(0,0,0,0.08);
+  --radius: 20px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Fredoka', sans-serif;
+  background: var(--bg);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background:
+    radial-gradient(circle at 10% 20%, rgba(78,205,196,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 90% 80%, rgba(255,107,107,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(255,230,109,0.1) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  padding: 16px;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* ===== START SCREEN ===== */
+.start-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+  animation: fadeIn 0.6s ease;
+}
+
+.start-screen h1 {
+  font-family: 'Baloo 2', cursive;
+  font-size: 2.8rem;
+  font-weight: 800;
+  color: var(--primary);
+  text-shadow: 3px 3px 0 rgba(255,107,107,0.15);
+  line-height: 1.1;
+}
+
+.start-screen .mascot {
+  font-size: 5rem;
+  animation: bounce 2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,0.1));
+}
+
+.start-screen p {
+  font-size: 1.1rem;
+  color: var(--text-light);
+  max-width: 300px;
+  line-height: 1.5;
+}
+
+.btn-start {
+  background: linear-gradient(135deg, var(--primary), #ee5a5a);
+  color: white;
+  border: none;
+  padding: 18px 48px;
+  font-size: 1.4rem;
+  font-family: 'Baloo 2', cursive;
+  font-weight: 700;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(255,107,107,0.35);
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-start:active {
+  transform: scale(0.95);
+  box-shadow: 0 3px 12px rgba(255,107,107,0.3);
+}
+
+.btn-start::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  animation: shimmer 2.5s infinite;
+}
+
+/* ===== GAME SCREEN ===== */
+.game-screen {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  animation: fadeIn 0.4s ease;
+}
+
+.game-screen.active { display: flex; }
+.start-screen.hidden { display: none; }
+
+/* Top bar */
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 4px;
+}
+
+.streak-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, var(--accent), #ffd93d);
+  padding: 8px 16px;
+  border-radius: 50px;
+  font-family: 'Baloo 2', cursive;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #B8860B;
+  box-shadow: 0 3px 12px rgba(255,230,109,0.4);
+}
+
+.streak-badge .fire { font-size: 1.2rem; }
+
+.timer-display {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 50px;
+  font-family: 'Baloo 2', cursive;
+  font-weight: 700;
+  font-size: 1.1rem;
+  transition: all 0.3s;
+}
+
+.timer-display.normal {
+  background: rgba(78,205,196,0.15);
+  color: #2b9a8f;
+}
+
+.timer-display.warning {
+  background: rgba(255,107,107,0.15);
+  color: var(--primary);
+  animation: pulse 0.6s ease-in-out infinite;
+}
+
+/* Timer bar */
+.timer-bar-wrap {
+  width: 100%;
+  height: 6px;
+  background: rgba(0,0,0,0.06);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.timer-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--secondary), #45b7aa);
+  transition: width 1s linear, background 0.3s;
+}
+
+.timer-bar.warning {
+  background: linear-gradient(90deg, var(--primary), #ee5a5a);
+}
+
+/* Problem card */
+.problem-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 24px 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  position: relative;
+  overflow: hidden;
+}
+
+.problem-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--secondary), var(--accent), var(--primary));
+}
+
+.problem-number {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  font-size: 0.75rem;
+  color: var(--text-light);
+  opacity: 0.6;
+}
+
+.problem-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'Baloo 2', cursive;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 200px;
+  justify-content: flex-end;
+}
+
+.operator {
+  color: var(--primary);
+  font-size: 2.2rem;
+  min-width: 36px;
+  text-align: center;
+}
+
+.operand {
+  min-width: 80px;
+  text-align: right;
+}
+
+.divider {
+  width: 100%;
+  max-width: 260px;
+  height: 3px;
+  background: var(--text);
+  border-radius: 2px;
+  margin: 4px 0;
+  align-self: flex-end;
+}
+
+.answer-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+  justify-content: flex-end;
+  min-height: 56px;
+}
+
+.answer-display {
+  font-family: 'Baloo 2', cursive;
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--secondary);
+  min-width: 80px;
+  text-align: right;
+  position: relative;
+}
+
+.answer-display .cursor {
+  display: inline-block;
+  width: 3px;
+  height: 40px;
+  background: var(--secondary);
+  margin-left: 2px;
+  animation: blink 0.8s step-end infinite;
+  vertical-align: middle;
+}
+
+.answer-display.empty {
+  color: #ccc;
+}
+
+/* Feedback overlay */
+.feedback {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.feedback.show { opacity: 1; }
+
+.feedback-icon {
+  font-size: 6rem;
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  filter: drop-shadow(0 8px 24px rgba(0,0,0,0.15));
+}
+
+/* Number pad */
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 4px;
+  margin-top: auto;
+}
+
+.numpad button {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.6rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 16px;
+  padding: 16px 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+
+.numpad button:active {
+  transform: scale(0.92);
+}
+
+.num-btn {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.num-btn:active {
+  background: #f0f0f0;
+}
+
+.btn-delete {
+  background: rgba(255,107,107,0.1);
+  color: var(--primary);
+  font-size: 1.4rem !important;
+}
+
+.btn-submit {
+  background: linear-gradient(135deg, var(--secondary), #45b7aa);
+  color: white;
+  box-shadow: 0 4px 16px rgba(78,205,196,0.35);
+  font-size: 1.3rem !important;
+}
+
+.btn-negative {
+  background: rgba(255,230,109,0.3);
+  color: #B8860B;
+  font-size: 1.3rem !important;
+}
+
+/* ===== RESULT SCREEN ===== */
+.result-screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  animation: fadeIn 0.5s ease;
+}
+
+.result-screen.active { display: flex; }
+
+.result-header {
+  text-align: center;
+  padding: 24px 0 8px;
+}
+
+.result-header .emoji { font-size: 4rem; margin-bottom: 8px; }
+
+.result-header h2 {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.result-score {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, var(--accent), #ffd93d);
+  padding: 16px 32px;
+  border-radius: 50px;
+  box-shadow: 0 4px 16px rgba(255,230,109,0.4);
+}
+
+.result-score .label {
+  font-size: 1rem;
+  color: #B8860B;
+  font-weight: 600;
+}
+
+.result-score .value {
+  font-family: 'Baloo 2', cursive;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #8B6914;
+}
+
+.btn-retry {
+  background: linear-gradient(135deg, var(--secondary), #45b7aa);
+  color: white;
+  border: none;
+  padding: 14px 40px;
+  font-size: 1.2rem;
+  font-family: 'Baloo 2', cursive;
+  font-weight: 700;
+  border-radius: 50px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(78,205,196,0.35);
+  transition: all 0.2s;
+}
+
+.btn-retry:active {
+  transform: scale(0.95);
+}
+
+/* History */
+.history-section {
+  width: 100%;
+  max-width: 420px;
+}
+
+.history-title {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-light);
+  margin-bottom: 12px;
+  padding-left: 4px;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-item {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 14px 18px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-left: 4px solid;
+  animation: slideUp 0.3s ease forwards;
+  opacity: 0;
+}
+
+.history-item.correct { border-left-color: var(--correct); }
+.history-item.wrong { border-left-color: var(--wrong); }
+.history-item.timeout { border-left-color: #ddd; }
+
+.history-problem {
+  font-family: 'Baloo 2', cursive;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.history-result {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.history-item.correct .history-result {
+  background: rgba(81,207,102,0.12);
+  color: #2f9e44;
+}
+
+.history-item.wrong .history-result {
+  background: rgba(255,107,107,0.12);
+  color: #e03131;
+}
+
+.history-item.timeout .history-result {
+  background: rgba(0,0,0,0.05);
+  color: #aaa;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes shimmer { to { left: 100%; } }
+@keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+@keyframes confetti {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(-120px) rotate(720deg); opacity: 0; }
+}
+
+.confetti-particle {
+  position: fixed;
+  width: 8px; height: 8px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 200;
+  animation: confetti 1s ease-out forwards;
+}
+
+/* Responsive */
+@media (max-height: 700px) {
+  .problem-row, .answer-display { font-size: 2.2rem; }
+  .numpad button { padding: 12px 8px; font-size: 1.4rem; }
+  .problem-card { padding: 18px 16px; }
+}
+
+@media (max-height: 600px) {
+  .problem-row, .answer-display { font-size: 1.8rem; }
+  .numpad button { padding: 10px 6px; font-size: 1.2rem; }
+  .numpad { gap: 6px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- START SCREEN -->
+  <div class="start-screen" id="startScreen">
+    <div class="mascot">🧮</div>
+    <h1>Bé Tập Tính</h1>
+    <p>Luyện cộng trừ thật giỏi nào! Trả lời đúng liên tiếp càng nhiều càng tốt nhé! 💪</p>
+    <button class="btn-start" id="btnStart">Bắt đầu! 🚀</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="game-screen" id="gameScreen">
+    <div class="top-bar">
+      <div class="streak-badge">
+        <span class="fire">🔥</span>
+        <span id="streakCount">0</span>
+      </div>
+      <div class="timer-display normal" id="timerDisplay">
+        ⏱ <span id="timerText">30s</span>
+      </div>
+    </div>
+
+    <div class="timer-bar-wrap">
+      <div class="timer-bar" id="timerBar"></div>
+    </div>
+
+    <div class="problem-card" id="problemCard">
+      <span class="problem-number" id="problemNumber">#1</span>
+      <div class="problem-row">
+        <span class="operand" id="num1">123</span>
+      </div>
+      <div class="problem-row">
+        <span class="operator" id="operator">+</span>
+        <span class="operand" id="num2">456</span>
+      </div>
+      <div class="divider"></div>
+      <div class="answer-row">
+        <span class="answer-display" id="answerDisplay"><span class="cursor"></span></span>
+      </div>
+    </div>
+
+    <div class="numpad" id="numpad">
+      <button class="num-btn" data-num="1">1</button>
+      <button class="num-btn" data-num="2">2</button>
+      <button class="num-btn" data-num="3">3</button>
+      <button class="num-btn" data-num="4">4</button>
+      <button class="num-btn" data-num="5">5</button>
+      <button class="num-btn" data-num="6">6</button>
+      <button class="num-btn" data-num="7">7</button>
+      <button class="num-btn" data-num="8">8</button>
+      <button class="num-btn" data-num="9">9</button>
+      <button class="btn-negative" data-action="negative">−/+</button>
+      <button class="num-btn" data-num="0">0</button>
+      <button class="btn-delete" data-action="delete">⌫</button>
+    </div>
+
+    <button class="btn-submit" id="btnSubmit" style="
+      width: 100%;
+      font-family: 'Baloo 2', cursive;
+      font-size: 1.4rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 16px;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--secondary), #45b7aa);
+      color: white;
+      box-shadow: 0 4px 16px rgba(78,205,196,0.35);
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 6px;
+    ">Trả lời ✓</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="result-screen" id="resultScreen">
+    <div class="result-header">
+      <div class="emoji" id="resultEmoji">🎉</div>
+      <h2 id="resultTitle">Giỏi lắm!</h2>
+    </div>
+
+    <div class="result-score">
+      <span class="label">Đúng liên tiếp</span>
+      <span class="value" id="resultValue">0</span>
+    </div>
+
+    <button class="btn-retry" id="btnRetry">Chơi lại 🔄</button>
+
+    <div class="history-section" id="historySection">
+      <div class="history-title">📋 Lịch sử lượt này</div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback" id="feedback">
+  <div class="feedback-icon" id="feedbackIcon"></div>
+</div>
+
+<script>
+// ===== PROBLEM GENERATOR =====
+class ProblemGenerator {
+  constructor() {
+    this.usedProblems = new Set();
+  }
+
+  reset() {
+    this.usedProblems = new Set();
+  }
+
+  // Difficulty tiers with weights
+  // ~70% hundreds, ~20% thousands, ~10% larger
+  generate() {
+    let attempts = 0;
+    while (attempts < 200) {
+      const problem = this._createProblem();
+      const key = `${problem.a}${problem.op}${problem.b}`;
+      if (!this.usedProblems.has(key)) {
+        this.usedProblems.add(key);
+        return problem;
+      }
+      attempts++;
+    }
+    // fallback
+    return this._createProblem();
+  }
+
+  _createProblem() {
+    const roll = Math.random();
+
+    if (roll < 0.40) {
+      // Simple hundreds (2-digit + 2-digit or similar)
+      return this._hundredsSimple();
+    } else if (roll < 0.70) {
+      // Harder hundreds (3-digit combos)
+      return this._hundredsHard();
+    } else if (roll < 0.88) {
+      // Thousands
+      return this._thousands();
+    } else {
+      // Bigger (tens of thousands / hundred thousands) — sprinkled in
+      return this._bigger();
+    }
+  }
+
+  _hundredsSimple() {
+    const op = Math.random() < 0.5 ? '+' : '-';
+    let a, b;
+    if (op === '+') {
+      a = this._rand(10, 99);
+      b = this._rand(10, 99);
+    } else {
+      a = this._rand(20, 99);
+      b = this._rand(5, a - 1);
+    }
+    return this._makeProblem(a, b, op);
+  }
+
+  _hundredsHard() {
+    const op = Math.random() < 0.5 ? '+' : '-';
+    let a, b;
+    if (op === '+') {
+      a = this._rand(100, 999);
+      b = this._rand(10, 999);
+    } else {
+      a = this._rand(100, 999);
+      b = this._rand(10, a);
+    }
+    return this._makeProblem(a, b, op);
+  }
+
+  _thousands() {
+    const op = Math.random() < 0.5 ? '+' : '-';
+    let a, b;
+    if (op === '+') {
+      a = this._rand(100, 9999);
+      b = this._rand(100, 9999);
+    } else {
+      a = this._rand(1000, 9999);
+      b = this._rand(100, a);
+    }
+    return this._makeProblem(a, b, op);
+  }
+
+  _bigger() {
+    const op = Math.random() < 0.5 ? '+' : '-';
+    let a, b;
+    if (op === '+') {
+      a = this._rand(1000, 99999);
+      b = this._rand(100, 99999);
+    } else {
+      a = this._rand(10000, 99999);
+      b = this._rand(100, a);
+    }
+    return this._makeProblem(a, b, op);
+  }
+
+  _makeProblem(a, b, op) {
+    const answer = op === '+' ? a + b : a - b;
+    const difficulty = this._calcDifficulty(a, b, op);
+    return { a, b, op, answer, difficulty, timeLimit: difficulty };
+  }
+
+  _calcDifficulty(a, b, op) {
+    // Time limit in seconds based on number size
+    const maxNum = Math.max(a, b);
+    const result = op === '+' ? a + b : a - b;
+    const maxVal = Math.max(maxNum, Math.abs(result));
+
+    if (maxVal < 100) return 25;
+    if (maxVal < 1000) return 45;
+    if (maxVal < 10000) return 90;
+    return 120;
+  }
+
+  _rand(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+}
+
+// ===== GAME ENGINE =====
+class Game {
+  constructor() {
+    this.generator = new ProblemGenerator();
+    this.streak = 0;
+    this.history = [];
+    this.currentProblem = null;
+    this.currentAnswer = '';
+    this.isNegative = false;
+    this.timer = null;
+    this.timeLeft = 0;
+    this.totalTime = 0;
+    this.isPlaying = false;
+    this.problemCount = 0;
+
+    this._bindDOM();
+    this._bindEvents();
+  }
+
+  _bindDOM() {
+    this.els = {
+      startScreen: document.getElementById('startScreen'),
+      gameScreen: document.getElementById('gameScreen'),
+      resultScreen: document.getElementById('resultScreen'),
+      btnStart: document.getElementById('btnStart'),
+      btnRetry: document.getElementById('btnRetry'),
+      btnSubmit: document.getElementById('btnSubmit'),
+      streakCount: document.getElementById('streakCount'),
+      timerDisplay: document.getElementById('timerDisplay'),
+      timerText: document.getElementById('timerText'),
+      timerBar: document.getElementById('timerBar'),
+      num1: document.getElementById('num1'),
+      num2: document.getElementById('num2'),
+      operator: document.getElementById('operator'),
+      answerDisplay: document.getElementById('answerDisplay'),
+      problemNumber: document.getElementById('problemNumber'),
+      feedback: document.getElementById('feedback'),
+      feedbackIcon: document.getElementById('feedbackIcon'),
+      resultEmoji: document.getElementById('resultEmoji'),
+      resultTitle: document.getElementById('resultTitle'),
+      resultValue: document.getElementById('resultValue'),
+      historyList: document.getElementById('historyList'),
+      numpad: document.getElementById('numpad'),
+    };
+  }
+
+  _bindEvents() {
+    this.els.btnStart.addEventListener('click', () => this.start());
+    this.els.btnRetry.addEventListener('click', () => this.start());
+    this.els.btnSubmit.addEventListener('click', () => this.submit());
+
+    this.els.numpad.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || !this.isPlaying) return;
+
+      if (btn.dataset.num !== undefined) {
+        this._appendDigit(btn.dataset.num);
+      } else if (btn.dataset.action === 'delete') {
+        this._deleteDigit();
+      } else if (btn.dataset.action === 'negative') {
+        this._toggleNegative();
+      }
+    });
+
+    // Keyboard support
+    document.addEventListener('keydown', (e) => {
+      if (!this.isPlaying) {
+        if (e.key === 'Enter') {
+          if (!this.els.startScreen.classList.contains('hidden')) this.start();
+          else if (this.els.resultScreen.classList.contains('active')) this.start();
+        }
+        return;
+      }
+      if (e.key >= '0' && e.key <= '9') this._appendDigit(e.key);
+      else if (e.key === 'Backspace') this._deleteDigit();
+      else if (e.key === '-') this._toggleNegative();
+      else if (e.key === 'Enter') this.submit();
+    });
+  }
+
+  start() {
+    this.generator.reset();
+    this.streak = 0;
+    this.history = [];
+    this.problemCount = 0;
+    this.isPlaying = true;
+
+    this.els.startScreen.classList.add('hidden');
+    this.els.resultScreen.classList.remove('active');
+    this.els.gameScreen.classList.add('active');
+    this.els.streakCount.textContent = '0';
+
+    this._nextProblem();
+  }
+
+  _nextProblem() {
+    this.currentProblem = this.generator.generate();
+    this.currentAnswer = '';
+    this.isNegative = false;
+    this.problemCount++;
+
+    this.els.num1.textContent = this.currentProblem.a.toLocaleString();
+    this.els.num2.textContent = this.currentProblem.b.toLocaleString();
+    this.els.operator.textContent = this.currentProblem.op === '+' ? '+' : '−';
+    this.els.problemNumber.textContent = `#${this.problemCount}`;
+    this._updateAnswerDisplay();
+
+    // Start timer
+    this.totalTime = this.currentProblem.timeLimit;
+    this.timeLeft = this.totalTime;
+    this._updateTimer();
+    this._startTimer();
+
+    // Animate card
+    this.els.problemCard = document.getElementById('problemCard');
+    this.els.problemCard.style.animation = 'none';
+    this.els.problemCard.offsetHeight; // reflow
+    this.els.problemCard.style.animation = 'fadeIn 0.3s ease';
+  }
+
+  _appendDigit(d) {
+    if (this.currentAnswer.length >= 7) return;
+    this.currentAnswer += d;
+    this._updateAnswerDisplay();
+  }
+
+  _deleteDigit() {
+    if (this.currentAnswer.length > 0) {
+      this.currentAnswer = this.currentAnswer.slice(0, -1);
+    } else {
+      this.isNegative = false;
+    }
+    this._updateAnswerDisplay();
+  }
+
+  _toggleNegative() {
+    this.isNegative = !this.isNegative;
+    this._updateAnswerDisplay();
+  }
+
+  _updateAnswerDisplay() {
+    const prefix = this.isNegative ? '−' : '';
+    const display = this.currentAnswer || '';
+    if (display || this.isNegative) {
+      this.els.answerDisplay.innerHTML = `${prefix}${display}<span class="cursor"></span>`;
+      this.els.answerDisplay.classList.remove('empty');
+    } else {
+      this.els.answerDisplay.innerHTML = `<span class="cursor"></span>`;
+      this.els.answerDisplay.classList.add('empty');
+    }
+  }
+
+  submit() {
+    if (!this.isPlaying) return;
+    if (!this.currentAnswer && !this.isNegative) return;
+
+    const userAnswer = parseInt((this.isNegative ? '-' : '') + this.currentAnswer, 10);
+    if (isNaN(userAnswer)) return;
+
+    this._stopTimer();
+
+    const correct = userAnswer === this.currentProblem.answer;
+
+    this.history.push({
+      a: this.currentProblem.a,
+      b: this.currentProblem.b,
+      op: this.currentProblem.op,
+      answer: this.currentProblem.answer,
+      userAnswer: userAnswer,
+      correct: correct,
+      status: correct ? 'correct' : 'wrong'
+    });
+
+    if (correct) {
+      this.streak++;
+      this.els.streakCount.textContent = this.streak;
+      this._showFeedback('✅');
+      this._spawnConfetti();
+      setTimeout(() => this._nextProblem(), 600);
+    } else {
+      this._showFeedback('❌');
+      setTimeout(() => this._endRound(), 800);
+    }
+  }
+
+  _timeout() {
+    this._stopTimer();
+    this.history.push({
+      a: this.currentProblem.a,
+      b: this.currentProblem.b,
+      op: this.currentProblem.op,
+      answer: this.currentProblem.answer,
+      userAnswer: null,
+      correct: false,
+      status: 'timeout'
+    });
+    this._showFeedback('⏰');
+    setTimeout(() => this._endRound(), 800);
+  }
+
+  _endRound() {
+    this.isPlaying = false;
+    this.els.gameScreen.classList.remove('active');
+    this.els.resultScreen.classList.add('active');
+
+    const score = this.streak;
+    this.els.resultValue.textContent = score;
+
+    if (score === 0) {
+      this.els.resultEmoji.textContent = '💪';
+      this.els.resultTitle.textContent = 'Cố gắng lên nào!';
+    } else if (score < 5) {
+      this.els.resultEmoji.textContent = '👍';
+      this.els.resultTitle.textContent = 'Tốt lắm!';
+    } else if (score < 10) {
+      this.els.resultEmoji.textContent = '🌟';
+      this.els.resultTitle.textContent = 'Giỏi quá!';
+    } else if (score < 20) {
+      this.els.resultEmoji.textContent = '🏆';
+      this.els.resultTitle.textContent = 'Xuất sắc!';
+    } else {
+      this.els.resultEmoji.textContent = '👑';
+      this.els.resultTitle.textContent = 'Siêu nhân toán học!';
+    }
+
+    this._renderHistory();
+  }
+
+  _renderHistory() {
+    const list = this.els.historyList;
+    list.innerHTML = '';
+
+    this.history.forEach((item, i) => {
+      const div = document.createElement('div');
+      div.className = `history-item ${item.status}`;
+      div.style.animationDelay = `${i * 0.05}s`;
+
+      const opSign = item.op === '+' ? '+' : '−';
+      const problemStr = `${item.a.toLocaleString()} ${opSign} ${item.b.toLocaleString()} = ${item.answer.toLocaleString()}`;
+
+      let resultHTML = '';
+      if (item.status === 'correct') {
+        resultHTML = `<span class="history-result">✓ Đúng</span>`;
+      } else if (item.status === 'wrong') {
+        resultHTML = `<span class="history-result">✗ Đáp: ${item.userAnswer !== null ? item.userAnswer.toLocaleString() : '—'}</span>`;
+      } else {
+        resultHTML = `<span class="history-result">⏰ Hết giờ</span>`;
+      }
+
+      div.innerHTML = `
+        <span class="history-problem">${problemStr}</span>
+        ${resultHTML}
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  // Timer
+  _startTimer() {
+    this._stopTimer();
+    this._updateTimer();
+    this.timer = setInterval(() => {
+      this.timeLeft--;
+      this._updateTimer();
+      if (this.timeLeft <= 0) {
+        this._timeout();
+      }
+    }, 1000);
+  }
+
+  _stopTimer() {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  _updateTimer() {
+    const s = Math.max(0, this.timeLeft);
+    this.els.timerText.textContent = `${s}s`;
+
+    const pct = (s / this.totalTime) * 100;
+    this.els.timerBar.style.width = `${pct}%`;
+
+    const isWarning = pct <= 25;
+    this.els.timerDisplay.className = `timer-display ${isWarning ? 'warning' : 'normal'}`;
+    this.els.timerBar.className = `timer-bar ${isWarning ? 'warning' : ''}`;
+  }
+
+  // Effects
+  _showFeedback(icon) {
+    this.els.feedbackIcon.textContent = icon;
+    this.els.feedback.classList.add('show');
+    setTimeout(() => this.els.feedback.classList.remove('show'), 500);
+  }
+
+  _spawnConfetti() {
+    const colors = ['#FF6B6B', '#4ECDC4', '#FFE66D', '#51CF66', '#845EF7', '#FF922B'];
+    for (let i = 0; i < 12; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti-particle';
+      el.style.left = `${30 + Math.random() * 40}%`;
+      el.style.top = `${30 + Math.random() * 20}%`;
+      el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      el.style.animationDuration = `${0.6 + Math.random() * 0.6}s`;
+      el.style.animationDelay = `${Math.random() * 0.2}s`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    }
+  }
+}
+
+// Launch
+const game = new Game();
+</script>
+
+</body>
+</html>
